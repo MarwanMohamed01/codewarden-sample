@@ -150,11 +150,12 @@ jobs:
           echo "$SHA256  $file" | sha256sum --check
           tar -xzf "$file" -C "$RUNNER_TEMP" gitleaks
       # If git fails, gitleaks still says "no leaks found" and exits with 0, so its log is checked too.
+      # HEAD: only the history of this commit. Otherwise another branch could change this result.
       - run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
           mkdir -p results
           log="$RUNNER_TEMP/gitleaks.log"
-          "$RUNNER_TEMP/gitleaks" git . --redact --no-banner --no-color --exit-code 0 \
+          "$RUNNER_TEMP/gitleaks" git . --log-opts="--full-history HEAD" --redact --no-banner --no-color --exit-code 0 \
             --report-format sarif --report-path results/gitleaks.sarif 2>&1 | tee "$log"
           if grep -qE ' (ERR|FTL) ' "$log" || ! grep -qE '\b[1-9][0-9]* commits scanned' "$log"; then
             echo "gitleaks did not scan the history correctly"
