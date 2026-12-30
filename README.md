@@ -21,6 +21,9 @@ npm run typecheck
 npm test
 ```
 
+The **Scan** workflow runs the scanners on GitHub and saves their results as files. It stays green when
+they find problems, because that is expected here. It fails only when a scanner itself breaks.
+
 ## Licence
 
 MIT
