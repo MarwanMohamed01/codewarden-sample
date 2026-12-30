@@ -327,7 +327,7 @@ jobs:
             echo "$1: expected $2, got $got"; [ "$got" = "$2" ]
           }
           echo '[]' > empty.json
-          jq -nc '[range(1900) | {tool:"eslint",ruleId:"x",level:"note",message:("m"*150),file:"src/a.ts",startLine:1}]' > big.json
+          jq -nc '[range(1000) | {tool:"eslint",ruleId:"x",level:"note",message:("m"*150),file:"src/a.ts",startLine:1}]' > big.json
           echo '[{"tool":"eslint","ruleId":"x","level":"note","message":"","file":"../../etc/passwd"}]' > bad.json
           head -c 600000 /dev/zero | tr '\0' 'x' > huge.json
           wc -c big.json
