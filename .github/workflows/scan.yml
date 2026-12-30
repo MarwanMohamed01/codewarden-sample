@@ -65,3 +65,29 @@ jobs:
           path: results/knip.sarif
           if-no-files-found: error
           retention-days: 14
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pip refuses any package that is not in the list or does not match its checksum.
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install --quiet --disable-pip-version-check \
+            --require-hashes --only-binary=:all: -r .github/scanners/semgrep.txt
+      # Problems found give exit code 0. Anything else means Semgrep failed.
+      - run: |
+          mkdir -p results
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --metrics=off --disable-version-check --quiet \
+            --config p/default --config p/javascript --config p/nodejs --config p/expressjs \
+            --config p/secrets --config p/dockerfile --sarif-output=results/semgrep.sarif .
+          test -s results/semgrep.sarif
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep
+          path: results/semgrep.sarif
+          if-no-files-found: error
+          retention-days: 14
