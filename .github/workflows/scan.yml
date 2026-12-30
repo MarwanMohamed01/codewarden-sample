@@ -207,3 +207,42 @@ jobs:
           path: results/npm-audit.json
           if-no-files-found: error
           retention-days: 14
+
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          VERSION: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          file="$RUNNER_TEMP/trivy.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --output "$file" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
+          echo "$SHA256  $file" | sha256sum --check
+          tar -xzf "$file" -C "$RUNNER_TEMP" trivy
+      # --skip-check-update uses the configuration checks built into this version. Trivy logs that as an
+      # error ("Falling back to embedded checks"), so that one line is allowed.
+      # An empty folder also counts as success, so the log must show that files were read.
+      - run: |
+          mkdir -p results
+          log="$RUNNER_TEMP/trivy.log"
+          "$RUNNER_TEMP/trivy" filesystem --scanners vuln,secret,misconfig --skip-check-update \
+            --disable-telemetry --skip-version-check --no-progress --cache-dir "$RUNNER_TEMP/trivy-cache" \
+            --format sarif --output results/trivy.sarif . 2>&1 | tee "$log"
+          if grep -vF 'Falling back to embedded checks' "$log" | grep -E '\b(ERROR|FATAL)\b' ||
+            ! grep -qE 'language-specific files.*num=[1-9]' "$log" ||
+            ! grep -qE 'config files.*num=[1-9]' "$log"; then
+            echo "::error::Trivy did not scan everything"
+            exit 1
+          fi
+          test -s results/trivy.sarif
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy
+          path: results/trivy.sarif
+          if-no-files-found: error
+          retention-days: 14
