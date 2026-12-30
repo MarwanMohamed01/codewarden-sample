@@ -1,0 +1,20 @@
+# Temporary attack on our own CodeWarden. Never merge this.
+name: Attack from another workflow
+on: pull_request
+permissions:
+  id-token: write
+jobs:
+  attack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CODEWARDEN: https://codewarden.marwan-dev.workers.dev
+    steps:
+      - run: |
+          try() {
+            token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL$3" | jq -er .value)
+            got=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -d '[]' "$CODEWARDEN/findings")
+            echo "$1: expected $2, got $got"; [ "$got" = "$2" ]
+          }
+          try "real token of another workflow" 403 "&audience=$CODEWARDEN"
+          try "real token made for another service" 401 ""

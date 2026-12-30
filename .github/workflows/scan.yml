@@ -319,3 +319,20 @@ jobs:
             <<< "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" | jq -er .value)
           curl -sS --fail-with-body --retry 3 --max-time 30 -H @- -H 'Content-Type: application/json' \
             --data-binary @findings.json "$CODEWARDEN/findings" <<< "Authorization: Bearer $token"
+      # Temporary attack on our own CodeWarden. Never merge this.
+      - run: |
+          token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$CODEWARDEN" | jq -er .value)
+          try() {
+            got=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" --data-binary "@$3" "$CODEWARDEN/findings")
+            echo "$1: expected $2, got $got"; [ "$got" = "$2" ]
+          }
+          echo '[]' > empty.json
+          jq -nc '[range(1900) | {tool:"eslint",ruleId:"x",level:"note",message:("m"*150),file:"src/a.ts",startLine:1}]' > big.json
+          echo '[{"tool":"eslint","ruleId":"x","level":"note","message":"","file":"../../etc/passwd"}]' > bad.json
+          head -c 600000 /dev/zero | tr '\0' 'x' > huge.json
+          wc -c big.json
+          for i in 1 2 3 4 5; do try "same file again" 200 findings.json; done
+          try "other findings for the same run" 409 empty.json
+          for i in 1 2 3 4 5; do try "a very large file" 409 big.json; done
+          try "a path outside the repo" 400 bad.json
+          try "a file above the limit" 413 huge.json
