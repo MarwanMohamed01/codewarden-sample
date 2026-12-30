@@ -1,0 +1,26 @@
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  password_hash TEXT NOT NULL,
+  reset_token TEXT,
+  blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  balance_cents INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE invoices (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id),
+  customer TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  paid BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE audit_log (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  action TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

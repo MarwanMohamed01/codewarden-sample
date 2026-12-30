@@ -1,0 +1,2 @@
+# Store text files with LF in git and use LF in every checkout, on Windows and Linux.
+* text=auto eol=lf
