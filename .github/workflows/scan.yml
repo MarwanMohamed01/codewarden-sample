@@ -273,7 +273,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: MarwanMohamed01/codewarden
-          ref: 505329b9ae57210317702edf448e0453666cdc32
+          ref: 24e2680b0a1e9855facd3bbdc8a9b97d4e046a49
           path: codewarden
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
